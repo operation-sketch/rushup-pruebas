@@ -130,6 +130,14 @@ const canasta = (() => {
   return {
     unidades,
     alCambiar: f => oyentes.push(f),
+    cuantos: id => lineas.find(x => x.id === id)?.n || 0,
+    // Deja una línea en la cantidad pedida; con cero la quita.
+    fijar(id, n) {
+      const i = lineas.findIndex(x => x.id === id);
+      if (i < 0) return;
+      if (n <= 0) lineas.splice(i, 1); else lineas[i].n = Math.min(TOPE, n);
+      cambiar();
+    },
     agregar(l) {
       const ya = lineas.find(x => x.id === l.id);
       if (ya) ya.n = Math.min(TOPE, ya.n + l.n); else lineas.push({ ...l, n: Math.min(TOPE, l.n) });
@@ -137,6 +145,36 @@ const canasta = (() => {
     },
   };
 })();
+
+// ---------- Tarjetas: agregar a la canasta sin entrar a la ficha ----------
+// Para quien ya sabe lo que quiere: elige sabor si hace falta, toca "Agregar" y ahí mismo dice cuántos.
+if (canasta) {
+  for (const caja of document.querySelectorAll('[data-rapido]')) {
+    const { slug, producto, color } = caja.dataset, precio = Number(caja.dataset.precio);
+    const sabor = caja.querySelector('[data-rapido-sabor]'), agregar = caja.querySelector('[data-rapido-agregar]');
+    const cuantos = caja.querySelector('[data-rapido-cuantos]'), numero = cuantos.querySelector('output'), menos = cuantos.querySelector('[data-menos]'), mas = cuantos.querySelector('[data-mas]');
+    const elegido = () => sabor.selectedOptions ? sabor.selectedOptions[0] : sabor;
+    const id = () => `${slug}|${elegido().value}`;
+    const pintar = () => {
+      const n = canasta.cuantos(id()), cual = `${producto}, ${elegido().value}`;
+      agregar.hidden = n > 0; cuantos.hidden = n === 0;
+      numero.textContent = n;
+      menos.setAttribute('aria-label', n > 1 ? `Quitar uno de ${cual}` : `Quitar ${cual} de la canasta`);
+      mas.setAttribute('aria-label', `Agregar uno de ${cual}`); mas.disabled = n >= 12;
+    };
+    agregar.addEventListener('click', () => {
+      const e = elegido();
+      canasta.agregar({ id: id(), slug, nombre: producto, sabor: e.value, tam: e.dataset.tam, precio, foto: e.dataset.foto, color, n: 1 });
+      mas.focus();
+    });
+    mas.addEventListener('click', () => { canasta.fijar(id(), canasta.cuantos(id()) + 1); golpe(cuantos.querySelector('.cantidad'), 'late'); });
+    menos.addEventListener('click', () => { const queda = canasta.cuantos(id()) - 1; canasta.fijar(id(), queda); if (queda <= 0) agregar.focus(); else golpe(cuantos.querySelector('.cantidad'), 'late'); });
+    if (sabor.tagName === 'SELECT') sabor.addEventListener('change', pintar);
+    canasta.alCambiar(pintar);
+    caja.hidden = false;
+    pintar();
+  }
+}
 
 // ---------- Ficha: estado, sabor, cantidad, pedido y canasta ----------
 // Estados: disponible (se pide o va a la canasta), agotado (se pide aviso de vuelta) y camino (todavía no llegó).

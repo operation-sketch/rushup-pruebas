@@ -1096,3 +1096,15 @@ a.vitrina { text-decoration: none; }
 .busca-otro__texto { display: grid; gap: 0.35rem; }
 .busca-otro .boton { justify-self: start; }
 @media (min-width: 48rem) { .busca-otro .boton { justify-self: end; } .busca-otro { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; justify-items: stretch; gap: 1.75rem; padding: 1.25rem 2rem; } .busca-otro__pega { width: 9rem; } }
+
+/* ---------- Tarjetas: agregar a la canasta sin entrar a la ficha ---------- */
+/* Van por encima del enlace que cubre toda la tarjeta. */
+.producto__compra { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
+.producto__sabor { flex: 1 1 9rem; min-width: 0; max-width: 14rem; }
+.producto__sabor select { width: 100%; min-height: 2.75rem; padding: 0.4rem 0.8rem; border: 2px solid var(--uva); border-radius: 999px; background-color: var(--papel); color: var(--tinta); font: 600 1rem/1.2 var(--f-cuerpo); cursor: pointer; }
+.boton--chico { min-height: 2.75rem; padding: 0.45rem 1.1rem; font-size: 0.9375rem; }
+.boton--chico svg { width: 1.15rem; height: 1.15rem; }
+.producto__cuantos { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; min-width: 0; }
+.producto__cuantos .cantidad { background: var(--verde); }
+.producto__en-canasta { font: 700 0.8125rem/1.2 var(--f-apoyo); color: var(--tinta-suave); }
+@media (max-width: 47.99rem) { .producto > .producto__compra { grid-column: 2; } }
