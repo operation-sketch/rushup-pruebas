@@ -905,7 +905,7 @@ a.vitrina { text-decoration: none; }
   .abre-canasta { display: inline-flex; gap: 0.45rem; width: auto; height: auto; min-height: 2.75rem; padding: 0.2rem 0.95rem 0.2rem 0.3rem; border: 2px solid var(--uva); border-radius: 999px; font: 700 0.9375rem/1 var(--f-cuerpo); color: var(--uva); }
   .abre-canasta .icono { width: 2.1rem; filter: none; }
   .abre-canasta__texto { display: inline; }
-  .abre-canasta__n { position: static; border: 0; }
+  .abre-canasta__n { top: -0.5rem; right: -0.5rem; }
 }
 @media (max-width: 22.5rem) { .cabecera__fila { gap: 0.5rem; } .marca { gap: 0.4rem; } .marca__iso { height: 1.45rem; } .marca__logo { height: 1.05rem; } .abre-menu { padding-inline: 0.75rem; } }
 
@@ -950,7 +950,8 @@ a.vitrina { text-decoration: none; }
 .cifra--2 { background: var(--verde); rotate: 1deg; }
 .cifra--3 { rotate: 0.8deg; }
 .cifra--4 { background: var(--naranja); rotate: -0.8deg; }
-@media (min-width: 48rem) { .cifras { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem; } }
+.cifra:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 48rem) { .cifras { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; } .cifra:last-child:nth-child(odd) { grid-column: auto; } }
 .detalle, .detalle__lado { display: grid; gap: 1.25rem; align-content: start; }
 .detalle__caja { display: grid; gap: 0.9rem; align-content: start; padding: clamp(1.1rem, 3.5vw, 1.75rem); }
 .detalle__caja p, .detalle__caja li { max-width: 62ch; }
@@ -1024,3 +1025,32 @@ a.vitrina { text-decoration: none; }
 }
 /* Ficha en teléfono: foto, luego nombre, precio y compra; las fotos para reconocer el original van después. */
 @media (max-width: 61.99rem) { .ficha__galeria { display: contents; } .ficha__datos { order: 2; } .reconocer { order: 3; } }
+/* Combos: próximamente (se pide aviso) o disponible (se pide o va a la canasta) */
+.combo[data-estado="pronto"] [data-solo-combo="disponible"], .combo[data-estado="disponible"] [data-solo-combo="pronto"] { display: none; }
+.combo__acciones { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.combo__en-canasta { font-size: 0.9375rem; font-weight: 600; }
+.aviso-prueba--combos { margin: 0 0 1.5rem; }
+
+/* ---------- Ronda del segundo revisor ---------- */
+/* Agotado se ve en la foto y en el precio, no solo en el botón */
+[data-estado="agotado"] .ficha__importe { background: var(--papel); box-shadow: none; color: var(--tinta-suave); }
+/* Los dos botones de compra caben en la primera pantalla de computadora */
+@media (min-width: 62rem) { .ficha { padding-top: 1rem; } }
+/* La cinta no se pega al bloque de arriba */
+.ficha + .cinta--cruzada { margin-top: 0.75rem; }
+/* Importe de la línea con su precio por unidad */
+.linea__precio small { margin-left: 0.5rem; font: 400 0.8125rem/1.3 var(--f-cuerpo); color: var(--tinta-suave); }
+/* Ayuda al final de una rejilla de productos: tarjeta de texto, no un producto falso */
+.ayuda { position: relative; display: grid; gap: 0.9rem; align-self: start; align-content: center; padding: 1.25rem 1.25rem 1.35rem; overflow: clip; }
+.ayuda__texto { display: grid; gap: 0.3rem; padding-right: 5rem; }
+.ayuda__figura { position: absolute; top: 0.9rem; right: 1rem; width: 4.25rem; height: auto; color: var(--uva); }
+.ayuda .boton--linea { background: var(--papel); }
+@media (min-width: 48rem) {
+  .ayuda--2 { grid-column: span 2; }
+  .ayuda--3 { grid-column: 1 / -1; }
+  .ayuda--2, .ayuda--3 { grid-template-columns: auto minmax(13rem, 1fr) auto; align-items: center; gap: 1.5rem; padding-inline: 1.75rem; }
+  .ayuda--2 .ayuda__figura, .ayuda--3 .ayuda__figura { position: static; width: 5.5rem; }
+  .ayuda--2 .ayuda__texto, .ayuda--3 .ayuda__texto { padding-right: 0; }
+  .ayuda--2 .acciones { flex-direction: column; align-items: stretch; }
+}
+@media (prefers-reduced-motion: no-preference) { .ayuda:hover .ayuda__figura { animation: salto 0.4s var(--resorte); } }

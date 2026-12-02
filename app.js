@@ -48,25 +48,27 @@ const canasta = (() => {
   const total = dialogo.querySelector('[data-canasta-total]'), pedir = dialogo.querySelector('[data-canasta-pedir]'), vaciar = dialogo.querySelector('[data-canasta-vaciar]');
   const plantilla = dialogo.querySelector('[data-canasta-plantilla]'), cuenta = abre.querySelector('[data-canasta-n]');
   const oyentes = [];
-  const valida = l => l && typeof l.id === 'string' && /^[a-z0-9-]+$/.test(l.slug) && typeof l.nombre === 'string' && typeof l.sabor === 'string' && typeof l.tam === 'string'
+  const valida = l => l && typeof l.id === 'string' && /^[a-z0-9-]+$/.test(l.slug) && typeof l.nombre === 'string' && (typeof l.detalle === 'string' || (typeof l.sabor === 'string' && typeof l.tam === 'string')) && (!l.ancla || /^[a-z0-9-]+$/.test(l.ancla))
     && Number.isFinite(l.precio) && l.precio >= 0 && Number.isInteger(l.n) && l.n > 0 && l.n <= TOPE && (!l.foto || /^marca\/[\w.-]+$/.test(l.foto));
   const leer = () => { try { const d = JSON.parse(localStorage.getItem(CLAVE)); return Array.isArray(d) ? d.filter(valida) : []; } catch { return []; } };
   let lineas = leer();
   const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(lineas)); } catch { /* sin permiso para guardar: sigue en memoria */ } };
   const unidades = () => lineas.reduce((s, l) => s + l.n, 0);
   const importe = () => lineas.reduce((s, l) => s + l.n * l.precio, 0);
-  const mensaje = () => `Hola Rush Up, quiero pedir:\n${lineas.map(l => `- ${l.n} x ${l.nombre}, ${l.sabor}, ${l.tam}: ${dinero(l.n * l.precio)}`).join('\n')}\nTotal: ${dinero(importe())}`;
+  const mensaje = () => `Hola Rush Up, quiero pedir:\n${lineas.map(l => `- ${l.n} x ${l.nombre}${l.detalle ? ` (${l.detalle})` : `, ${l.sabor}, ${l.tam}`}: ${dinero(l.n * l.precio)}`).join('\n')}\nTotal: ${dinero(importe())}`;
   const fila = l => {
     const li = plantilla.content.firstElementChild.cloneNode(true);
     li.dataset.id = l.id;
     const foto = li.querySelector('.linea__foto'), im = foto.querySelector('img');
     foto.dataset.color = l.color || 'lila';
     if (l.foto) im.src = l.foto; else im.remove();
-    const a = li.querySelector('.linea__nombre'); a.textContent = l.nombre; a.href = `${l.slug}.html`;
-    li.querySelector('.linea__detalle').textContent = `${l.sabor} · ${l.tam}`;
-    li.querySelector('.linea__precio').textContent = dinero(l.n * l.precio);
+    const a = li.querySelector('.linea__nombre'); a.textContent = l.nombre; a.href = `${l.slug}.html${l.ancla ? '#' + l.ancla : ''}`;
+    const detalle = l.detalle || `${l.sabor} · ${l.tam}`;
+    li.querySelector('.linea__detalle').textContent = detalle;
+    const importeLinea = li.querySelector('.linea__precio'); importeLinea.textContent = dinero(l.n * l.precio);
+    if (l.n > 1) { const unidad = document.createElement('small'); unidad.textContent = `${l.n} × ${dinero(l.precio)}`; importeLinea.append(unidad); }
     li.querySelector('output').textContent = l.n;
-    const cual = `${l.nombre}, ${l.sabor}`;
+    const cual = l.detalle ? l.nombre : `${l.nombre}, ${l.sabor}`;
     const menos = li.querySelector('[data-menos]'), mas = li.querySelector('[data-mas]');
     menos.setAttribute('aria-label', `Quitar uno de ${cual}`); menos.disabled = l.n <= 1;
     mas.setAttribute('aria-label', `Agregar uno de ${cual}`); mas.disabled = l.n >= TOPE;
@@ -169,8 +171,6 @@ if (pedido) {
     for (const boton of document.querySelectorAll('[data-pedir]')) boton.href = pedir;
     for (const boton of document.querySelectorAll('[data-avisar]')) boton.href = avisar;
   };
-  const barra = document.querySelector('.barra-pedido'), principal = pedido.querySelector('[data-accion-principal]');
-  if (barra && principal && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => barra.classList.toggle('barra-pedido--fuera', e.isIntersecting)).observe(principal);
   pedido.addEventListener('change', actualizar);
   for (const boton of pedido.querySelectorAll('[data-paso]')) {
     boton.addEventListener('click', () => { cantidad.value = (parseInt(cantidad.value, 10) || 1) + Number(boton.dataset.paso); actualizar(); golpe(pedido.querySelector('.cantidad'), 'late'); });
@@ -187,6 +187,28 @@ if (pedido) {
     });
   }
   actualizar();
+}
+
+// ---------- Combos: cuando están disponibles se piden o van a la canasta ----------
+// Hoy salen como "próximamente". Para ver cómo quedan disponibles sin tocar los datos: combos.html?ver=disponible
+{
+  const combos = [...document.querySelectorAll('[data-combo]')], prueba = document.querySelector('.aviso-prueba--combos');
+  if (prueba && new URLSearchParams(location.search).get('ver') === 'disponible') { combos.forEach(c => { c.dataset.estado = 'disponible'; }); prueba.hidden = false; }
+  for (const c of combos) {
+    const boton = c.querySelector('[data-agregar-combo]'), agregado = c.querySelector('[data-combo-agregado]');
+    if (!canasta || !boton) continue;
+    boton.hidden = false;
+    boton.addEventListener('click', () => {
+      canasta.agregar({ id: `combo|${c.id}`, slug: 'combos', ancla: c.id, nombre: c.dataset.nombre, detalle: c.dataset.incluye, precio: Number(c.dataset.precio), foto: c.dataset.foto, color: c.dataset.color, n: 1 });
+      agregado.hidden = false; golpe(boton, 'late');
+    });
+  }
+}
+
+// ---------- Barra fija de la ficha: se retira mientras el botón principal está a la vista (en cualquier estado) ----------
+{
+  const barra = document.querySelector('.barra-pedido'), principal = document.querySelector('[data-accion-principal]');
+  if (barra && principal && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => barra.classList.toggle('barra-pedido--fuera', e.isIntersecting)).observe(principal);
 }
 
 // ---------- Cifras de la ficha: cuentan hasta su valor al llegar a la pantalla ----------
