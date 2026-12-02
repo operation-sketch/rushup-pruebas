@@ -1097,14 +1097,30 @@ a.vitrina { text-decoration: none; }
 .busca-otro .boton { justify-self: start; }
 @media (min-width: 48rem) { .busca-otro .boton { justify-self: end; } .busca-otro { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; justify-items: stretch; gap: 1.75rem; padding: 1.25rem 2rem; } .busca-otro__pega { width: 9rem; } }
 
-/* ---------- Tarjetas: agregar a la canasta sin entrar a la ficha ---------- */
-/* Van por encima del enlace que cubre toda la tarjeta. */
-.producto__compra { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.25rem; }
-.producto__sabor { flex: 1 1 9rem; min-width: 0; max-width: 14rem; }
-.producto__sabor select { width: 100%; min-height: 2.75rem; padding: 0.4rem 0.8rem; border: 2px solid var(--uva); border-radius: 999px; background-color: var(--papel); color: var(--tinta); font: 600 1rem/1.2 var(--f-cuerpo); cursor: pointer; }
+/* ---------- Tarjetas: "+" sobre la foto para agregar sin entrar a la ficha ---------- */
+/* Va encima del enlace que cubre la tarjeta y no ocupa alto: se monta sobre la esquina de la foto. */
 .boton--chico { min-height: 2.75rem; padding: 0.45rem 1.1rem; font-size: 0.9375rem; }
-.boton--chico svg { width: 1.15rem; height: 1.15rem; }
-.producto__cuantos { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; min-width: 0; }
-.producto__cuantos .cantidad { background: var(--verde); }
-.producto__en-canasta { font: 700 0.8125rem/1.2 var(--f-apoyo); color: var(--tinta-suave); }
-@media (max-width: 47.99rem) { .producto > .producto__compra { grid-column: 2; } }
+.producto__rapido { position: relative; z-index: 2; align-self: flex-end; margin: -4.1rem 0.6rem 0.6rem 0; }
+.rapido__linea { display: flex; align-items: center; }
+.rapido__mas { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: var(--borde); border-radius: 50%; background: var(--verde); color: var(--uva); box-shadow: 0 3px 0 var(--uva); cursor: pointer; transition: translate 0.14s ease-out, box-shadow 0.14s ease-out; }
+.rapido__mas:hover { translate: 0 -2px; box-shadow: 0 5px 0 var(--uva); }
+.rapido__mas svg { width: 1.2rem; height: 1.2rem; }
+.rapido__n { position: absolute; top: -0.45rem; right: -0.45rem; display: grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding-inline: 0.3rem; border: 2px solid var(--papel); border-radius: 999px; background: var(--uva); color: var(--verde); font: 700 0.75rem/1 var(--f-cuerpo); }
+.producto__rapido .cantidad { background: var(--verde); box-shadow: 0 3px 0 var(--uva); }
+@media (max-width: 47.99rem) {
+  /* En teléfono la foto va a la izquierda: el control se queda en su esquina de abajo */
+  .producto > :first-child { grid-column: 1; }
+  .producto > .producto__rapido { grid-column: 1; grid-row: 1 / span 6; align-self: start; justify-self: end; margin: 5.35rem 0.4rem 0 0; }
+  .producto > .producto__rapido--lleva:not(:has([popover])) { justify-self: center; margin-right: 0; }
+}
+/* Lista corta de sabores: se abre encima de la página y se cierra tocando fuera */
+.sabores-rapidos { width: min(22rem, calc(100% - 2rem)); padding: 1.1rem 1.1rem 1rem; border: var(--borde); border-radius: var(--radio); background: var(--papel); color: var(--tinta); box-shadow: var(--sombra); }
+.sabores-rapidos::backdrop { background: color-mix(in oklch, var(--uva) 55%, transparent); }
+.sabores-rapidos ul { margin-top: 0.6rem; }
+.sabores-rapidos li { justify-content: space-between; gap: 0.75rem; min-height: 3.5rem; border-bottom: 2px dashed var(--linea); font-weight: 600; }
+.sabores-rapidos__pie { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.85rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .sabores-rapidos { opacity: 0; translate: 0 0.75rem; transition: opacity 0.2s ease-out, translate 0.25s var(--suave), display 0.25s, overlay 0.25s; transition-behavior: allow-discrete; }
+  .sabores-rapidos:popover-open { opacity: 1; translate: 0 0; }
+  @starting-style { .sabores-rapidos:popover-open { opacity: 0; translate: 0 0.75rem; } }
+}

@@ -147,29 +147,36 @@ const canasta = (() => {
 })();
 
 // ---------- Tarjetas: agregar a la canasta sin entrar a la ficha ----------
-// Para quien ya sabe lo que quiere: elige sabor si hace falta, toca "Agregar" y ahí mismo dice cuántos.
+// Un "+" sobre la foto. Con un solo sabor agrega y pasa a "− 1 +"; con varios abre una lista corta para elegir sabor y cuántos.
 if (canasta) {
+  const conLista = 'popover' in HTMLElement.prototype;
   for (const caja of document.querySelectorAll('[data-rapido]')) {
     const { slug, producto, color } = caja.dataset, precio = Number(caja.dataset.precio);
-    const sabor = caja.querySelector('[data-rapido-sabor]'), agregar = caja.querySelector('[data-rapido-agregar]');
-    const cuantos = caja.querySelector('[data-rapido-cuantos]'), numero = cuantos.querySelector('output'), menos = cuantos.querySelector('[data-menos]'), mas = cuantos.querySelector('[data-mas]');
-    const elegido = () => sabor.selectedOptions ? sabor.selectedOptions[0] : sabor;
-    const id = () => `${slug}|${elegido().value}`;
+    const lineas = [...caja.querySelectorAll('[data-rapido-linea]')], total = caja.querySelector('[data-rapido-total]'), abre = caja.querySelector('[data-rapido-abre]');
+    if (abre && !conLista) continue;   // sin lista emergente, esa tarjeta sigue llevando a la ficha
+    const idDe = l => `${slug}|${l.dataset.sabor}`;
     const pintar = () => {
-      const n = canasta.cuantos(id()), cual = `${producto}, ${elegido().value}`;
-      agregar.hidden = n > 0; cuantos.hidden = n === 0;
-      numero.textContent = n;
-      menos.setAttribute('aria-label', n > 1 ? `Quitar uno de ${cual}` : `Quitar ${cual} de la canasta`);
-      mas.setAttribute('aria-label', `Agregar uno de ${cual}`); mas.disabled = n >= 12;
+      let suma = 0;
+      for (const l of lineas) {
+        const n = canasta.cuantos(idDe(l)), cual = `${producto}, ${l.dataset.sabor}`, cuantos = l.querySelector('[data-rapido-cuantos]');
+        suma += n;
+        l.querySelector('[data-rapido-agregar]').hidden = n > 0; cuantos.hidden = n === 0;
+        cuantos.querySelector('output').textContent = n;
+        cuantos.querySelector('[data-menos]').setAttribute('aria-label', n > 1 ? `Quitar uno de ${cual}` : `Quitar ${cual} de la canasta`);
+        const mas = cuantos.querySelector('[data-mas]'); mas.setAttribute('aria-label', `Agregar uno de ${cual}`); mas.disabled = n >= 12;
+      }
+      if (total) { total.textContent = suma; total.hidden = suma === 0; }
+      caja.classList.toggle('producto__rapido--lleva', suma > 0);
     };
-    agregar.addEventListener('click', () => {
-      const e = elegido();
-      canasta.agregar({ id: id(), slug, nombre: producto, sabor: e.value, tam: e.dataset.tam, precio, foto: e.dataset.foto, color, n: 1 });
-      mas.focus();
-    });
-    mas.addEventListener('click', () => { canasta.fijar(id(), canasta.cuantos(id()) + 1); golpe(cuantos.querySelector('.cantidad'), 'late'); });
-    menos.addEventListener('click', () => { const queda = canasta.cuantos(id()) - 1; canasta.fijar(id(), queda); if (queda <= 0) agregar.focus(); else golpe(cuantos.querySelector('.cantidad'), 'late'); });
-    if (sabor.tagName === 'SELECT') sabor.addEventListener('change', pintar);
+    for (const l of lineas) {
+      const agregar = l.querySelector('[data-rapido-agregar]'), mas = l.querySelector('[data-mas]'), menos = l.querySelector('[data-menos]'), pastilla = l.querySelector('.cantidad');
+      agregar.addEventListener('click', () => {
+        canasta.agregar({ id: idDe(l), slug, nombre: producto, sabor: l.dataset.sabor, tam: l.dataset.tam, precio, foto: l.dataset.foto, color, n: 1 });
+        mas.focus(); golpe(pastilla, 'late');
+      });
+      mas.addEventListener('click', () => { canasta.fijar(idDe(l), canasta.cuantos(idDe(l)) + 1); golpe(pastilla, 'late'); });
+      menos.addEventListener('click', () => { const queda = canasta.cuantos(idDe(l)) - 1; canasta.fijar(idDe(l), queda); if (queda <= 0) agregar.focus(); else golpe(pastilla, 'late'); });
+    }
     canasta.alCambiar(pintar);
     caja.hidden = false;
     pintar();
