@@ -44,8 +44,11 @@ const canasta = (() => {
   const dialogo = document.querySelector('[data-canasta]'), abre = document.querySelector('.abre-canasta');
   if (!dialogo || !abre || typeof dialogo.showModal !== 'function') return null;
   const CLAVE = 'rushup-canasta-v1', TOPE = 12;
-  const lista = dialogo.querySelector('[data-canasta-lista]'), vacia = dialogo.querySelector('[data-canasta-vacia]'), pie = dialogo.querySelector('[data-canasta-pie]');
-  const total = dialogo.querySelector('[data-canasta-total]'), pedir = dialogo.querySelector('[data-canasta-pedir]'), vaciar = dialogo.querySelector('[data-canasta-vaciar]');
+  // La canasta se pinta en dos sitios: la hoja que se abre desde la cabecera y, en canasta.html, la propia página.
+  const pagina = document.querySelector('[data-canasta-pagina]');
+  const vistas = [dialogo, pagina].filter(Boolean).map(raiz => ({ raiz, lista: raiz.querySelector('[data-canasta-lista]'), vacia: raiz.querySelector('[data-canasta-vacia]'), pie: raiz.querySelector('[data-canasta-pie]'),
+    total: raiz.querySelector('[data-canasta-total]'), pedir: raiz.querySelector('[data-canasta-pedir]'), vaciar: raiz.querySelector('[data-canasta-vaciar]'),
+    reposo: raiz === dialogo ? dialogo.querySelector('.canasta__cabeza button') : raiz }));
   const plantilla = dialogo.querySelector('[data-canasta-plantilla]'), cuenta = abre.querySelector('[data-canasta-n]');
   const oyentes = [];
   const valida = l => l && typeof l.id === 'string' && /^[a-z0-9-]+$/.test(l.slug) && typeof l.nombre === 'string' && (typeof l.detalle === 'string' || (typeof l.sabor === 'string' && typeof l.tam === 'string')) && (!l.ancla || /^[a-z0-9-]+$/.test(l.ancla))
@@ -79,34 +82,43 @@ const canasta = (() => {
     const n = unidades();
     cuenta.textContent = n; cuenta.hidden = n === 0;
     abre.setAttribute('aria-label', n ? `Abrir la canasta: ${n} ${n === 1 ? 'producto' : 'productos'}` : 'Abrir la canasta, está vacía');
-    lista.replaceChildren(...lineas.map(fila));
-    vacia.hidden = n > 0; pie.hidden = n === 0;
-    total.textContent = dinero(importe());
-    if (n) pedir.href = wa(mensaje());
-    vaciar.textContent = 'Vaciar la canasta'; delete vaciar.dataset.seguro;
+    for (const v of vistas) {
+      v.lista.replaceChildren(...lineas.map(fila));
+      v.vacia.hidden = n > 0; v.pie.hidden = n === 0;
+      v.total.textContent = dinero(importe());
+      if (n) v.pedir.href = wa(mensaje());
+      v.vaciar.textContent = 'Vaciar la canasta'; delete v.vaciar.dataset.seguro;
+    }
     oyentes.forEach(f => f(n));
   };
   const cambiar = () => { guardar(); pintar(); };
-  lista.addEventListener('click', e => {
-    const boton = e.target.closest('button'), li = e.target.closest('.linea');
-    if (!boton || !li) return;
-    const i = lineas.findIndex(l => l.id === li.dataset.id);
-    if (i < 0) return;
-    const tipo = 'menos' in boton.dataset ? 'menos' : 'mas' in boton.dataset ? 'mas' : 'quitar';
-    if (tipo === 'quitar') lineas.splice(i, 1); else lineas[i].n = Math.min(TOPE, Math.max(1, lineas[i].n + (tipo === 'mas' ? 1 : -1)));
-    cambiar();
-    // Al repintar se pierde el foco: vuelve al mismo botón, o al que quede más cerca.
-    const misma = [...lista.children].find(x => x.dataset.id === li.dataset.id);
-    const destino = misma ? [misma.querySelector(`[data-${tipo}]`), misma.querySelector('[data-mas]'), misma.querySelector('[data-quitar]')].find(x => x && !x.disabled)
-      : (lista.children[Math.min(i, lista.children.length - 1)]?.querySelector('[data-quitar]') || dialogo.querySelector('.canasta__cabeza button'));
-    destino?.focus();
-  });
-  // Vaciar pide un segundo toque: borra todo de una vez.
-  vaciar.addEventListener('click', () => {
-    if (!('seguro' in vaciar.dataset)) { vaciar.dataset.seguro = ''; vaciar.textContent = '¿Vaciar todo? Toca otra vez para confirmar'; return; }
-    lineas = []; cambiar(); dialogo.querySelector('.canasta__cabeza button').focus();
-  });
-  const abrir = () => { pintar(); if (!dialogo.open) dialogo.showModal(); };
+  for (const v of vistas) {
+    v.lista.addEventListener('click', e => {
+      const boton = e.target.closest('button'), li = e.target.closest('.linea');
+      if (!boton || !li) return;
+      const i = lineas.findIndex(l => l.id === li.dataset.id);
+      if (i < 0) return;
+      const tipo = 'menos' in boton.dataset ? 'menos' : 'mas' in boton.dataset ? 'mas' : 'quitar';
+      if (tipo === 'quitar') lineas.splice(i, 1); else lineas[i].n = Math.min(TOPE, Math.max(1, lineas[i].n + (tipo === 'mas' ? 1 : -1)));
+      cambiar();
+      // Al repintar se pierde el foco: vuelve al mismo botón, o al que quede más cerca.
+      const misma = [...v.lista.children].find(x => x.dataset.id === li.dataset.id);
+      const destino = misma ? [misma.querySelector(`[data-${tipo}]`), misma.querySelector('[data-mas]'), misma.querySelector('[data-quitar]')].find(x => x && !x.disabled)
+        : (v.lista.children[Math.min(i, v.lista.children.length - 1)]?.querySelector('[data-quitar]') || v.reposo);
+      destino?.focus();
+    });
+    // Vaciar pide un segundo toque: borra todo de una vez.
+    v.vaciar.addEventListener('click', () => {
+      if (!('seguro' in v.vaciar.dataset)) { v.vaciar.dataset.seguro = ''; v.vaciar.textContent = '¿Vaciar todo? Toca otra vez para confirmar'; return; }
+      lineas = []; cambiar(); v.reposo.focus();
+    });
+  }
+  // En su propia página no hace falta abrir la hoja: el botón de la cabecera lleva a la canasta que ya está a la vista.
+  const abrir = () => {
+    pintar();
+    if (pagina) { pagina.scrollIntoView({ block: 'start', behavior: conMovimiento ? 'smooth' : 'auto' }); pagina.focus({ preventScroll: true }); }
+    else if (!dialogo.open) dialogo.showModal();
+  };
   document.addEventListener('click', e => { if (e.target.closest('[data-abre-canasta]')) abrir(); });
   // Tocar fuera la cierra. Donde el navegador ya lo hace solo (closedby="any") no hace falta.
   if (!('closedBy' in HTMLDialogElement.prototype)) dialogo.addEventListener('click', e => { if (e.target === dialogo) dialogo.close(); });

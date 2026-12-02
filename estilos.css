@@ -1002,7 +1002,8 @@ a.vitrina { text-decoration: none; }
 .canasta__total { display: flex; align-items: baseline; justify-content: space-between; font-weight: 700; }
 .canasta__total .precio { font-size: 2rem; }
 .canasta__nota { font-size: 0.875rem; line-height: 1.4; color: var(--tinta-suave); }
-.canasta__pie .enlace--boton { justify-self: center; font-size: 0.875rem; }
+.canasta__enlaces { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1.25rem; font-size: 0.875rem; }
+.canasta__vacia .acciones { justify-content: center; }
 @media (max-width: 47.99rem) { .canasta { inset: auto 0 0 0; width: 100%; height: auto; max-height: 88dvh; border-left: 0; border-top: var(--borde); border-radius: 1.25rem 1.25rem 0 0; } .canasta__cabeza { border-radius: 1.1rem 1.1rem 0 0; } }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1054,3 +1055,18 @@ a.vitrina { text-decoration: none; }
   .ayuda--2 .acciones { flex-direction: column; align-items: stretch; }
 }
 @media (prefers-reduced-motion: no-preference) { .ayuda:hover .ayuda__figura { animation: salto 0.4s var(--resorte); } }
+
+/* ---------- Canasta en su propia página ---------- */
+.canasta-pagina { display: grid; gap: 1.25rem; scroll-margin-top: 5rem; }
+.canasta-pagina:focus { outline: none; }
+.canasta-pagina .canasta__lista { padding: 0.25rem 1.1rem; border: var(--borde); border-radius: var(--radio); background: var(--papel); box-shadow: var(--sombra); overflow: visible; }
+.canasta-pagina .canasta__pie { align-self: start; padding: 1.1rem 1.1rem 1rem; border: var(--borde); border-radius: var(--radio); background: var(--lila); box-shadow: var(--sombra); }
+.canasta-pagina .canasta__nota { color: var(--tinta); }
+.canasta-pagina .canasta__vacia { padding: clamp(2rem, 6vw, 3.5rem) 1.5rem; border: 2px dashed var(--uva); border-radius: var(--radio); background: var(--velo); }
+.canasta-pagina .canasta__vacia p { max-width: 34ch; }
+@media (min-width: 62rem) {
+  .canasta-pagina { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 1.75rem; align-items: start; }
+  .canasta-pagina .canasta__vacia { grid-column: 1 / -1; }
+  .canasta-pagina .canasta__pie { position: sticky; top: 5rem; }
+  .canasta-pagina .linea { grid-template-columns: 5.5rem minmax(0, 1fr) auto auto; grid-template-areas: "foto texto cantidad quitar"; gap: 1.25rem; }
+}
