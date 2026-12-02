@@ -3,6 +3,27 @@ document.documentElement.classList.add('con-js');
 const NUMERO = document.querySelector('[data-wa]').dataset.wa;
 const wa = texto => `https://wa.me/${NUMERO}?text=${encodeURIComponent(texto)}`;
 const dinero = n => '$' + n.toFixed(2).replace('.', ',');
+const conMovimiento = matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+// ---------- Entradas: cada pieza aparece cuando llega a la pantalla ----------
+// Las que llegan juntas entran escalonadas. Sin movimiento, todo queda visible desde el principio.
+{
+  const piezas = [...document.querySelectorAll('[data-entra], [data-escalona] > *')];
+  if (conMovimiento && 'IntersectionObserver' in window) {
+    const vigia = new IntersectionObserver(entradas => {
+      let turno = 0;
+      for (const e of entradas) {
+        if (!e.isIntersecting) continue;
+        e.target.style.setProperty('--i', turno++);
+        e.target.classList.add('visto');
+        vigia.unobserve(e.target);
+      }
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+    piezas.forEach(el => vigia.observe(el));
+  } else piezas.forEach(el => el.classList.add('visto'));
+}
+// Reinicia una animación CSS de un solo golpe (cambio de sabor, de cantidad).
+const golpe = (el, clase) => { if (!el || !conMovimiento) return; el.classList.remove(clase); void el.offsetWidth; el.classList.add(clase); };
 
 // ---------- Ficha: el mensaje de WhatsApp sigue al sabor y la cantidad ----------
 const pedido = document.querySelector('[data-pedido]');
@@ -19,6 +40,7 @@ if (pedido) {
     if (fotoPrincipal && elegido.dataset.foto && !fotoPrincipal.src.endsWith(elegido.dataset.foto)) {
       fotoPrincipal.src = elegido.dataset.foto;
       fotoPrincipal.alt = `${pedido.dataset.nombre}, ${elegido.value}`;
+      golpe(fotoPrincipal, 'cambia');
     }
     if (tamanoTexto) tamanoTexto.textContent = elegido.dataset.tam;
     if (textoBarra) textoBarra.textContent = `Pedir ${n > 1 ? n + ' ' : ''}por WhatsApp, ${dinero(precio * n)}`;
@@ -27,7 +49,7 @@ if (pedido) {
   };
   pedido.addEventListener('change', actualizar);
   for (const boton of pedido.querySelectorAll('[data-paso]')) {
-    boton.addEventListener('click', () => { cantidad.value = (parseInt(cantidad.value, 10) || 1) + Number(boton.dataset.paso); actualizar(); });
+    boton.addEventListener('click', () => { cantidad.value = (parseInt(cantidad.value, 10) || 1) + Number(boton.dataset.paso); actualizar(); golpe(pedido.querySelector('.cantidad'), 'late'); });
   }
   actualizar();
 }
@@ -42,7 +64,8 @@ if (filtros) {
   const limpiar = document.querySelector('[data-limpiar]'), vacio = document.querySelector('[data-vacio]');
   const marcados = nombre => [...filtros.querySelectorAll(`input[name="${nombre}"]:checked`)].map(i => i.value);
   const cuenta = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
-  const filtrar = () => {
+  const grupos = [...document.querySelectorAll('[data-grupo]')];
+  const aplicar = () => {
     const [obj, cat, mar] = GRUPOS.map(marcados);
     let disponibles = 0, enCamino = 0;
     for (const t of tarjetas) {
@@ -55,10 +78,17 @@ if (filtros) {
     const hayFiltros = obj.length + cat.length + mar.length > 0;
     resultado.textContent = `${cuenta(disponibles, 'disponible', 'disponibles')} y ${enCamino} en camino`;
     vacio.hidden = disponibles + enCamino > 0;
+    for (const g of grupos) g.hidden = !g.querySelector('.producto:not([hidden])');
     limpiar.hidden = !hayFiltros;
     const direccion = new URLSearchParams();
     GRUPOS.forEach((g, i) => [obj, cat, mar][i].forEach(v => direccion.append(g, v)));
     try { history.replaceState(null, '', direccion.size ? '?' + direccion : location.pathname); } catch { /* vista previa sin historial */ }
+  };
+  // Al filtrar, las tarjetas se reacomodan con una transición si el navegador la tiene.
+  const filtrar = () => {
+    if (!conMovimiento || !document.startViewTransition) return aplicar();
+    tarjetas.forEach((t, i) => { t.style.viewTransitionName = 'tarjeta-' + i; });
+    document.startViewTransition(aplicar).finished.finally(() => tarjetas.forEach(t => { t.style.viewTransitionName = ''; }));
   };
   const inicial = new URLSearchParams(location.search);
   for (const g of GRUPOS) for (const v of inicial.getAll(g)) {
@@ -70,7 +100,8 @@ if (filtros) {
   if (matchMedia('(max-width: 61.99rem)').matches && !mas.querySelector('input:checked')) mas.open = false;
   filtros.addEventListener('change', filtrar);
   limpiar.addEventListener('click', () => { for (const i of filtros.querySelectorAll('input:checked')) i.checked = false; filtrar(); filtros.querySelector('input').focus(); });
-  filtrar();
+  for (const t of tarjetas) t.classList.add('visto'); // el filtro ya las mueve: no esperan al scroll
+  aplicar();
 }
 
 // ---------- Asesor: cuatro preguntas y una recomendación con su porqué ----------
@@ -79,11 +110,12 @@ if (asesor) {
   const datos = JSON.parse(document.getElementById('catalogo').textContent);
   const pasos = [...asesor.querySelectorAll('[data-pregunta]')];
   const progreso = asesor.querySelector('progress'), avance = asesor.querySelector('[data-avance]');
+  const sellos = [...asesor.querySelectorAll('.sellos li')];
   const controles = asesor.querySelector('[data-controles]'), receta = asesor.querySelector('[data-receta]');
   const atras = asesor.querySelector('[data-atras]'), siguiente = asesor.querySelector('[data-siguiente]');
   let actual = 0, listo = false;
   const elegido = nombre => asesor.querySelector(`input[name="${nombre}"]:checked`);
-  const textoDe = nombre => elegido(nombre).nextElementSibling.firstChild.textContent.trim().toLowerCase();
+  const textoDe = nombre => elegido(nombre).nextElementSibling.querySelector('b').textContent.trim().toLowerCase();
   const QUIERES = { musculo: 'ganar músculo', definir: 'definir', energia: 'más energía', recuperacion: 'recuperarte mejor' };
   const meta = () => QUIERES[elegido('objetivo').value];
   const producto = slug => datos.productos.find(p => p.slug === slug);
@@ -128,12 +160,19 @@ if (asesor) {
     const r = recomendar();
     const respuestas = `Objetivo: ${textoDe('objetivo')}. Entreno: ${textoDe('experiencia')}. Cuidar: ${textoDe('cuidado')}. Presupuesto: ${textoDe('presupuesto')}.`;
     receta.replaceChildren();
-    const poner = (etiqueta, clase, texto, padre = receta) => { const el = document.createElement(etiqueta); el.className = clase; el.textContent = texto; padre.append(el); return el; };
+    const poner = (etiqueta, clase, texto, padre = cuerpo) => { const el = document.createElement(etiqueta); el.className = clase; el.textContent = texto; padre.append(el); return el; };
+    const imagen = (clase, src, alt, padre) => { const el = poner('img', clase, '', padre); el.src = src; el.alt = alt; return el; };
+    // A la izquierda, lo que te llevas; a la derecha, por qué.
+    const visual = poner('div', r.tipo === 'hablar' ? 'receta__visual receta__visual--hablar' : `receta__visual vitrina vitrina--${r.item.color}`, '', receta);
+    const cuerpo = poner('div', 'receta__texto', '', receta);
     if (r.tipo === 'hablar') {
+      imagen('', 'marca/sticker-5.svg', '', visual);
       poner('h2', 'titulo titulo--m', 'Esto lo vemos contigo');
       poner('p', '', `Dijiste que ${r.porque}. Escríbenos y te asesoramos sin compromiso.`);
     } else {
-      poner('p', 'apoyo suave', 'Te recomendamos');
+      imagen('vitrina__foto', 'marca/' + r.item.foto, r.item.nombre, visual);
+      imagen('receta__pega', 'marca/sticker-1.svg', '', visual);
+      poner('span', 'marcador marcador--lila apoyo', 'Te recomendamos');
       poner('h2', 'titulo titulo--l', r.item.nombre);
       poner('p', 'precio precio--xl', dinero(r.item.precio));
       poner('p', '', `Te lo recomendamos porque dijiste que ${r.porque}.`);
@@ -167,6 +206,7 @@ if (asesor) {
     pasos.forEach((p, i) => { p.hidden = listo || i !== actual; });
     controles.hidden = listo;
     progreso.value = listo ? pasos.length : actual + (elegido(pasos[actual].querySelector('input').name) ? 1 : 0);
+    sellos.forEach((s, i) => s.classList.toggle('puesto', i < progreso.value));
     avance.textContent = listo ? 'Tu recomendación' : `Pregunta ${actual + 1} de ${pasos.length}`;
     atras.hidden = actual === 0;
     siguiente.textContent = actual === pasos.length - 1 ? 'Ver mi recomendación' : 'Siguiente';
