@@ -1089,3 +1089,10 @@ a.vitrina { text-decoration: none; }
 @media (min-width: 48rem) { .cifras--dos { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 44rem; } }
 .cifras__nota { margin: calc(-1 * clamp(0.75rem, 2vw, 1.25rem)) 0 clamp(1.5rem, 4vw, 2.5rem); }
 .cifra b { overflow-wrap: anywhere; }
+
+/* Catálogo: pedir lo que no está en la lista */
+.busca-otro { display: grid; justify-items: start; gap: 1rem; margin-top: clamp(2rem, 5vw, 3rem); padding: 1.25rem 1.25rem 1.4rem; background: var(--uva); color: var(--sobre-uva); box-shadow: 0 6px 0 var(--verde); overflow: clip; }
+.busca-otro__pega { width: 7.5rem; height: auto; rotate: -6deg; filter: drop-shadow(0 3px 0 var(--sombra-noche)); }
+.busca-otro__texto { display: grid; gap: 0.35rem; }
+.busca-otro .boton { justify-self: start; }
+@media (min-width: 48rem) { .busca-otro .boton { justify-self: end; } .busca-otro { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; justify-items: stretch; gap: 1.75rem; padding: 1.25rem 2rem; } .busca-otro__pega { width: 9rem; } }
