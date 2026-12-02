@@ -38,35 +38,172 @@ const conMovimiento = matchMedia('(prefers-reduced-motion: no-preference)').matc
 // Reinicia una animación CSS de un solo golpe (cambio de sabor, de cantidad).
 const golpe = (el, clase) => { if (!el || !conMovimiento) return; el.classList.remove(clase); void el.offsetWidth; el.classList.add(clase); };
 
-// ---------- Ficha: el mensaje de WhatsApp sigue al sabor y la cantidad ----------
+// ---------- Canasta: varios productos en un solo pedido por WhatsApp ----------
+// Vive en el navegador de cada persona (localStorage). Si el navegador no deja guardar, funciona igual mientras dure la página.
+const canasta = (() => {
+  const dialogo = document.querySelector('[data-canasta]'), abre = document.querySelector('.abre-canasta');
+  if (!dialogo || !abre || typeof dialogo.showModal !== 'function') return null;
+  const CLAVE = 'rushup-canasta-v1', TOPE = 12;
+  const lista = dialogo.querySelector('[data-canasta-lista]'), vacia = dialogo.querySelector('[data-canasta-vacia]'), pie = dialogo.querySelector('[data-canasta-pie]');
+  const total = dialogo.querySelector('[data-canasta-total]'), pedir = dialogo.querySelector('[data-canasta-pedir]'), vaciar = dialogo.querySelector('[data-canasta-vaciar]');
+  const plantilla = dialogo.querySelector('[data-canasta-plantilla]'), cuenta = abre.querySelector('[data-canasta-n]');
+  const oyentes = [];
+  const valida = l => l && typeof l.id === 'string' && /^[a-z0-9-]+$/.test(l.slug) && typeof l.nombre === 'string' && typeof l.sabor === 'string' && typeof l.tam === 'string'
+    && Number.isFinite(l.precio) && l.precio >= 0 && Number.isInteger(l.n) && l.n > 0 && l.n <= TOPE && (!l.foto || /^marca\/[\w.-]+$/.test(l.foto));
+  const leer = () => { try { const d = JSON.parse(localStorage.getItem(CLAVE)); return Array.isArray(d) ? d.filter(valida) : []; } catch { return []; } };
+  let lineas = leer();
+  const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(lineas)); } catch { /* sin permiso para guardar: sigue en memoria */ } };
+  const unidades = () => lineas.reduce((s, l) => s + l.n, 0);
+  const importe = () => lineas.reduce((s, l) => s + l.n * l.precio, 0);
+  const mensaje = () => `Hola Rush Up, quiero pedir:\n${lineas.map(l => `- ${l.n} x ${l.nombre}, ${l.sabor}, ${l.tam}: ${dinero(l.n * l.precio)}`).join('\n')}\nTotal: ${dinero(importe())}`;
+  const fila = l => {
+    const li = plantilla.content.firstElementChild.cloneNode(true);
+    li.dataset.id = l.id;
+    const foto = li.querySelector('.linea__foto'), im = foto.querySelector('img');
+    foto.dataset.color = l.color || 'lila';
+    if (l.foto) im.src = l.foto; else im.remove();
+    const a = li.querySelector('.linea__nombre'); a.textContent = l.nombre; a.href = `${l.slug}.html`;
+    li.querySelector('.linea__detalle').textContent = `${l.sabor} · ${l.tam}`;
+    li.querySelector('.linea__precio').textContent = dinero(l.n * l.precio);
+    li.querySelector('output').textContent = l.n;
+    const cual = `${l.nombre}, ${l.sabor}`;
+    const menos = li.querySelector('[data-menos]'), mas = li.querySelector('[data-mas]');
+    menos.setAttribute('aria-label', `Quitar uno de ${cual}`); menos.disabled = l.n <= 1;
+    mas.setAttribute('aria-label', `Agregar uno de ${cual}`); mas.disabled = l.n >= TOPE;
+    li.querySelector('[data-quitar]').setAttribute('aria-label', `Quitar ${cual} de la canasta`);
+    return li;
+  };
+  const pintar = () => {
+    const n = unidades();
+    cuenta.textContent = n; cuenta.hidden = n === 0;
+    abre.setAttribute('aria-label', n ? `Abrir la canasta: ${n} ${n === 1 ? 'producto' : 'productos'}` : 'Abrir la canasta, está vacía');
+    lista.replaceChildren(...lineas.map(fila));
+    vacia.hidden = n > 0; pie.hidden = n === 0;
+    total.textContent = dinero(importe());
+    if (n) pedir.href = wa(mensaje());
+    vaciar.textContent = 'Vaciar la canasta'; delete vaciar.dataset.seguro;
+    oyentes.forEach(f => f(n));
+  };
+  const cambiar = () => { guardar(); pintar(); };
+  lista.addEventListener('click', e => {
+    const boton = e.target.closest('button'), li = e.target.closest('.linea');
+    if (!boton || !li) return;
+    const i = lineas.findIndex(l => l.id === li.dataset.id);
+    if (i < 0) return;
+    const tipo = 'menos' in boton.dataset ? 'menos' : 'mas' in boton.dataset ? 'mas' : 'quitar';
+    if (tipo === 'quitar') lineas.splice(i, 1); else lineas[i].n = Math.min(TOPE, Math.max(1, lineas[i].n + (tipo === 'mas' ? 1 : -1)));
+    cambiar();
+    // Al repintar se pierde el foco: vuelve al mismo botón, o al que quede más cerca.
+    const misma = [...lista.children].find(x => x.dataset.id === li.dataset.id);
+    const destino = misma ? [misma.querySelector(`[data-${tipo}]`), misma.querySelector('[data-mas]'), misma.querySelector('[data-quitar]')].find(x => x && !x.disabled)
+      : (lista.children[Math.min(i, lista.children.length - 1)]?.querySelector('[data-quitar]') || dialogo.querySelector('.canasta__cabeza button'));
+    destino?.focus();
+  });
+  // Vaciar pide un segundo toque: borra todo de una vez.
+  vaciar.addEventListener('click', () => {
+    if (!('seguro' in vaciar.dataset)) { vaciar.dataset.seguro = ''; vaciar.textContent = '¿Vaciar todo? Toca otra vez para confirmar'; return; }
+    lineas = []; cambiar(); dialogo.querySelector('.canasta__cabeza button').focus();
+  });
+  const abrir = () => { pintar(); if (!dialogo.open) dialogo.showModal(); };
+  document.addEventListener('click', e => { if (e.target.closest('[data-abre-canasta]')) abrir(); });
+  // Tocar fuera la cierra. Donde el navegador ya lo hace solo (closedby="any") no hace falta.
+  if (!('closedBy' in HTMLDialogElement.prototype)) dialogo.addEventListener('click', e => { if (e.target === dialogo) dialogo.close(); });
+  // Otra pestaña, o volver atrás a una página guardada: se vuelve a leer lo guardado.
+  addEventListener('storage', e => { if (e.key === CLAVE) { lineas = leer(); pintar(); } });
+  addEventListener('pageshow', e => { if (e.persisted) { lineas = leer(); pintar(); } });
+  abre.hidden = false;
+  pintar();
+  return {
+    unidades,
+    alCambiar: f => oyentes.push(f),
+    agregar(l) {
+      const ya = lineas.find(x => x.id === l.id);
+      if (ya) ya.n = Math.min(TOPE, ya.n + l.n); else lineas.push({ ...l, n: Math.min(TOPE, l.n) });
+      cambiar(); golpe(abre, 'late');
+    },
+  };
+})();
+
+// ---------- Ficha: estado, sabor, cantidad, pedido y canasta ----------
+// Estados: disponible (se pide o va a la canasta) y agotado (se pide aviso). Puede agotarse el producto entero o un solo sabor.
+// Para ver cómo queda sin tocar los datos: ?ver=agotado o ?ver=sabor-agotado al final de la dirección de la ficha.
 const pedido = document.querySelector('[data-pedido]');
 if (pedido) {
-  const cantidad = pedido.querySelector('input[name="cantidad"]');
+  const raiz = document.querySelector('[data-estado]');
+  const { slug, producto, color } = pedido.dataset, precio = Number(pedido.dataset.precio);
+  const cantidad = pedido.querySelector('input[name="cantidad"]'), sabores = [...pedido.querySelectorAll('input[name="sabor"]')];
   const fotoPrincipal = document.querySelector('[data-foto-principal]');
-  const tamanoTexto = pedido.querySelector('[data-tamano-texto]');
+  const tamanoTexto = pedido.querySelector('[data-tamano-texto]'), gramosTexto = document.querySelector('[data-gramos-texto]');
   const textoBarra = document.querySelector('[data-pedir-texto]');
-  const precio = Number(pedido.dataset.precio);
+  const etiqueta = pedido.querySelector('[data-estado-etiqueta]'), avisoTitulo = pedido.querySelector('[data-aviso-titulo]'), avisoTexto = pedido.querySelector('[data-aviso-texto]');
+  let base = raiz.dataset.estado;
+  const ver = new URLSearchParams(location.search).get('ver');
+  if (ver === 'agotado') base = 'agotado';
+  if (ver === 'sabor-agotado' && sabores.length > 1) {
+    const s = sabores[sabores.length - 1];
+    s.dataset.agotado = ''; s.checked = true;
+    if (!s.nextElementSibling.querySelector('small')) s.nextElementSibling.insertAdjacentHTML('beforeend', '<small>Agotado</small>');
+  }
+  if (ver === 'agotado' || (ver === 'sabor-agotado' && sabores.length > 1)) document.querySelector('[data-aviso-prueba]').hidden = false;
+  const elegir = () => pedido.querySelector('input[name="sabor"]:checked');
+  const cuantos = () => Math.min(12, Math.max(1, parseInt(cantidad.value, 10) || 1));
   const actualizar = () => {
-    const elegido = pedido.querySelector('input[name="sabor"]:checked');
-    const n = Math.min(12, Math.max(1, parseInt(cantidad.value, 10) || 1));
+    const elegido = elegir(), n = cuantos();
     cantidad.value = n;
+    const soloSabor = base !== 'agotado' && 'agotado' in elegido.dataset, agotado = base === 'agotado' || soloSabor;
+    raiz.dataset.estado = agotado ? 'agotado' : 'disponible';
+    etiqueta.textContent = soloSabor ? 'Sabor agotado' : agotado ? 'Agotado' : 'Disponible';
+    etiqueta.classList.toggle('etiqueta--agotado', agotado);
+    avisoTitulo.textContent = soloSabor ? 'Este sabor se agotó.' : 'Se agotó.';
+    avisoTexto.textContent = soloSabor ? 'Elige otro, o toca el botón y te escribimos por WhatsApp apenas vuelva.' : 'Toca el botón y te escribimos por WhatsApp apenas vuelva.';
     if (fotoPrincipal && elegido.dataset.foto && !fotoPrincipal.src.endsWith(elegido.dataset.foto)) {
       fotoPrincipal.src = elegido.dataset.foto;
-      fotoPrincipal.alt = `${pedido.dataset.nombre}, ${elegido.value}`;
+      fotoPrincipal.alt = `${producto}, ${elegido.value}`;
       golpe(fotoPrincipal, 'cambia');
     }
     if (tamanoTexto) tamanoTexto.textContent = elegido.dataset.tam;
+    if (gramosTexto) gramosTexto.textContent = elegido.dataset.gramos;
     if (textoBarra) textoBarra.textContent = `Pedir ${n > 1 ? n + ' ' : ''}por WhatsApp, ${dinero(precio * n)}`;
-    const texto = `Hola Rush Up, quiero pedir: ${pedido.dataset.producto} (${elegido.dataset.tam}). Sabor: ${elegido.value}. Cantidad: ${n}.`;
-    for (const boton of document.querySelectorAll('[data-pedir]')) boton.href = wa(texto);
+    const pedir = wa(`Hola Rush Up, quiero pedir: ${producto} (${elegido.dataset.tam}). Sabor: ${elegido.value}. Cantidad: ${n}.`);
+    const avisar = wa(`Hola Rush Up, avísenme cuando vuelva ${producto}${sabores.length > 1 ? `, sabor ${elegido.value}` : ''}.`);
+    for (const boton of document.querySelectorAll('[data-pedir]')) boton.href = pedir;
+    for (const boton of document.querySelectorAll('[data-avisar]')) boton.href = avisar;
   };
-  const barra = document.querySelector('.barra-pedido'), principal = pedido.querySelector('[data-pedir]');
+  const barra = document.querySelector('.barra-pedido'), principal = pedido.querySelector('[data-accion-principal]');
   if (barra && principal && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => barra.classList.toggle('barra-pedido--fuera', e.isIntersecting)).observe(principal);
   pedido.addEventListener('change', actualizar);
   for (const boton of pedido.querySelectorAll('[data-paso]')) {
     boton.addEventListener('click', () => { cantidad.value = (parseInt(cantidad.value, 10) || 1) + Number(boton.dataset.paso); actualizar(); golpe(pedido.querySelector('.cantidad'), 'late'); });
   }
+  const agregar = pedido.querySelector('[data-agregar]'), enCanasta = pedido.querySelector('[data-en-canasta]'), enCanastaTexto = pedido.querySelector('[data-en-canasta-texto]');
+  if (canasta && agregar) {
+    agregar.hidden = false;
+    const contar = n => { enCanasta.hidden = n === 0; enCanastaTexto.textContent = `Tienes ${n} ${n === 1 ? 'producto' : 'productos'} en la canasta.`; };
+    canasta.alCambiar(contar); contar(canasta.unidades());
+    agregar.addEventListener('click', () => {
+      const elegido = elegir();
+      canasta.agregar({ id: `${slug}|${elegido.value}`, slug, nombre: producto, sabor: elegido.value, tam: elegido.dataset.tam, precio, foto: elegido.dataset.foto, color, n: cuantos() });
+      golpe(agregar, 'late');
+    });
+  }
   actualizar();
+}
+
+// ---------- Cifras de la ficha: cuentan hasta su valor al llegar a la pantalla ----------
+if (conMovimiento && 'IntersectionObserver' in window) {
+  const contar = el => {
+    const final = el.textContent, partes = final.match(/^(\D*)(\d+(?:,\d+)?)(.*)$/);
+    if (!partes) return;
+    const [, antes, numero, despues] = partes, decimales = (numero.split(',')[1] || '').length, fin = parseFloat(numero.replace(',', '.')), t0 = performance.now();
+    const paso = t => {
+      const k = Math.min(1, (t - t0) / 900);
+      el.textContent = k < 1 ? antes + (fin * (1 - (1 - k) ** 3)).toFixed(decimales).replace('.', ',') + despues : final;
+      if (k < 1) requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  };
+  const vigia = new IntersectionObserver(entradas => { for (const e of entradas) if (e.isIntersecting) { vigia.unobserve(e.target); contar(e.target); } }, { threshold: 0.6 });
+  document.querySelectorAll('[data-cuenta]').forEach(el => vigia.observe(el));
 }
 
 // ---------- Catálogo: filtros por objetivo, categoría y marca ----------
