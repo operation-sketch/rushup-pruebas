@@ -18,7 +18,7 @@ const conMovimiento = matchMedia('(prefers-reduced-motion: no-preference)').matc
         e.target.classList.add('visto');
         vigia.unobserve(e.target);
       }
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+    }, { threshold: 0 });
     piezas.forEach(el => vigia.observe(el));
   } else piezas.forEach(el => el.classList.add('visto'));
 }
@@ -47,6 +47,8 @@ if (pedido) {
     const texto = `Hola Rush Up, quiero pedir: ${pedido.dataset.producto} (${elegido.dataset.tam}). Sabor: ${elegido.value}. Cantidad: ${n}.`;
     for (const boton of document.querySelectorAll('[data-pedir]')) boton.href = wa(texto);
   };
+  const barra = document.querySelector('.barra-pedido'), principal = pedido.querySelector('[data-pedir]');
+  if (barra && principal && 'IntersectionObserver' in window) new IntersectionObserver(([e]) => barra.classList.toggle('barra-pedido--fuera', e.isIntersecting)).observe(principal);
   pedido.addEventListener('change', actualizar);
   for (const boton of pedido.querySelectorAll('[data-paso]')) {
     boton.addEventListener('click', () => { cantidad.value = (parseInt(cantidad.value, 10) || 1) + Number(boton.dataset.paso); actualizar(); golpe(pedido.querySelector('.cantidad'), 'late'); });
@@ -95,9 +97,9 @@ if (filtros) {
     const caja = [...filtros.querySelectorAll(`input[name="${g}"]`)].find(i => i.value === v);
     if (caja) caja.checked = true;
   }
-  // En el teléfono, categoría y marca van plegadas para que los productos se vean sin bajar tanto.
+  // Categoría y marca van plegadas para que los productos se vean sin bajar; se abren solas si la dirección trae esos filtros.
   const mas = filtros.querySelector('[data-mas-filtros]');
-  if (matchMedia('(max-width: 61.99rem)').matches && !mas.querySelector('input:checked')) mas.open = false;
+  if (mas.querySelector('input:checked')) mas.open = true;
   filtros.addEventListener('change', filtrar);
   limpiar.addEventListener('click', () => { for (const i of filtros.querySelectorAll('input:checked')) i.checked = false; filtrar(); filtros.querySelector('input').focus(); });
   for (const t of tarjetas) t.classList.add('visto'); // el filtro ya las mueve: no esperan al scroll
