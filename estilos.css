@@ -636,23 +636,6 @@ a.vitrina { text-decoration: none; }
 .grupo__nota { margin-top: -0.5rem; }
 .vacio.carta { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; background: var(--lila); }
 .vacio__figura { width: 3.25rem; height: auto; color: var(--uva); }
-.rejilla--pronto { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; margin-top: 1rem; }
-.producto--pronto { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.8rem 1rem; border: var(--borde); border-radius: var(--radio); background: var(--lila); }
-.pronto--1 { background: var(--verde); }
-.pronto--2 { background: var(--naranja); }
-.pronto--3 { background: var(--papel); }
-.producto--pronto .producto__marca { color: inherit; opacity: 0.78; }
-.producto--pronto .producto__nombre { font: 700 1.0625rem/1.1 var(--f-titulo); text-transform: uppercase; overflow-wrap: break-word; }
-.pronto__cat { margin-top: 0.2rem; font-size: 0.8125rem; }
-.pronto__avisar { position: relative; z-index: 2; flex: none; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.4rem 0.95rem; border-radius: 999px; background: var(--uva); color: var(--verde); font-weight: 700; font-size: 0.875rem; text-decoration: none; transition: translate 0.14s ease-out; }
-.pronto__avisar:hover { translate: 0 -2px; }
-.pronto__avisar svg { width: 1.1rem; height: 1.1rem; }
-@media (min-width: 48rem) {
-  .rejilla--pronto { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-  .producto--pronto { flex-direction: column; align-items: flex-start; min-height: 11rem; padding: 1.1rem; box-shadow: 0 4px 0 var(--uva); }
-  .producto--pronto .producto__nombre { font-size: 1.3rem; }
-}
-@media (min-width: 62rem) { .rejilla--pronto { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* Asesor: tarjeta de sellos, una pregunta a la vez */
 .asesor-tramo { background: var(--papel) url("marca/patron-2-claro.webp") center top / 24rem; padding-bottom: var(--paso); }
@@ -871,9 +854,37 @@ a.vitrina { text-decoration: none; }
 .portada--baja + .cinta + .asesor-tramo { padding-top: clamp(1.25rem, 3vw, 1.75rem); }
 /* Productos en teléfono: "Ver" a la izquierda, lejos del botón flotante */
 @media (max-width: 47.99rem) { .producto__ir { margin-left: 0; flex-basis: auto; } .producto__precio .por-porcion { flex-basis: 100%; } }
-/* Catálogo: la última ficha de "en camino" es para pedir lo que no está */
-.pronto--otro { background: var(--uva); color: var(--sobre-uva); }
-.pronto--otro .pronto__avisar { background: var(--verde); color: var(--uva); }
 /* Envíos: cada tarjeta mide lo que su texto; el chat acompaña a los pasos */
 .entregas { align-items: start; }
 .dos > .telefono { align-self: center; }
+
+/* ---------- En camino: tarjeta de producto en chico ---------- */
+/* Todavía sin foto: la vitrina lleva la figura del objetivo, la misma que el filtro de arriba. */
+.rejilla--pronto { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 0.75rem; margin-top: 1.25rem; }
+.producto--pronto { position: relative; display: flex; flex-direction: column; gap: 0.3rem; }
+.producto--pronto > .vitrina { align-self: stretch; }
+.producto--pronto .vitrina { aspect-ratio: 4 / 3; padding: 0; margin-bottom: 0.45rem; place-items: end center; border: var(--borde); transition: translate 0.18s ease-out, box-shadow 0.18s ease-out; }
+.producto--pronto:hover .vitrina, .producto--pronto:focus-within .vitrina { translate: 0 -4px; box-shadow: var(--sombra); }
+.producto--pronto .vitrina__figura { width: auto; height: 72%; max-width: 78%; transform-origin: 50% 100%; }
+.vitrina--azul .vitrina__figura { color: var(--verde); }
+.vitrina--uva { background: var(--uva); }
+.vitrina--uva .vitrina__marca { color: var(--verde); opacity: 0.18; }
+.pronto__cat { position: absolute; left: 0.5rem; top: 0.5rem; padding: 0.15rem 0.55rem; border: 2px solid var(--uva); border-radius: 999px; background: var(--papel); color: var(--uva); font: 700 0.75rem/1.4 var(--f-apoyo); }
+.pronto__pega { position: relative; align-self: center; width: 74%; height: auto; rotate: -6deg; filter: drop-shadow(0 3px 0 var(--sombra-noche)); }
+.producto--pronto .producto__nombre { overflow-wrap: break-word; margin-bottom: 0.45rem; }
+.pronto__avisar { align-self: flex-start; margin-top: auto; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; padding: 0.4rem 1rem; border: 2px solid var(--uva); border-radius: 999px; background: var(--uva); color: var(--verde); font-weight: 700; font-size: 0.875rem; text-decoration: none; transition: translate 0.14s ease-out; }
+.pronto__avisar:hover { translate: 0 -2px; }
+.pronto__avisar svg { width: 1.1rem; height: 1.1rem; }
+.pronto--otro .pronto__avisar { background: var(--verde); color: var(--uva); }
+@media (min-width: 48rem) { .rejilla--pronto { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.25rem; } }
+@media (min-width: 62rem) { .rejilla--pronto { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* El botón flotante se aparta mientras pasa por debajo una zona que ya trae sus propios botones de WhatsApp. */
+.wa-flotante--fuera { translate: 0 170%; visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .wa-flotante { transition: transform 0.14s ease-out, translate 0.25s var(--suave), visibility 0.25s; }
+  /* La figura se asoma a su vitrina cuando la tarjeta entra, y da un saltito al pasar el cursor. */
+  .con-js [data-escalona] > .producto--pronto .vitrina__figura, .con-js [data-escalona] > .producto--pronto .pronto__pega { transition: translate 0.7s var(--resorte) calc(var(--i, 0) * 90ms + 180ms); }
+  .con-js [data-escalona] > .producto--pronto:not(.visto) .vitrina__figura, .con-js [data-escalona] > .producto--pronto:not(.visto) .pronto__pega { translate: 0 110%; }
+  .producto--pronto:hover .vitrina__figura { animation: salto 0.4s var(--resorte); }
+}
+@media print { .producto--pronto .vitrina__figura, .pronto__pega { translate: none !important; } }

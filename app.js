@@ -22,6 +22,19 @@ const conMovimiento = matchMedia('(prefers-reduced-motion: no-preference)').matc
     piezas.forEach(el => vigia.observe(el));
   } else piezas.forEach(el => el.classList.add('visto'));
 }
+// ---------- Botón flotante: se aparta donde la página ya trae sus propios botones de WhatsApp ----------
+{
+  const flotante = document.querySelector('.wa-flotante'), zonas = document.querySelectorAll('[data-aparta-flotante]');
+  if (flotante && zonas.length && 'IntersectionObserver' in window) {
+    const debajo = new Set();
+    // Solo cuenta la franja de abajo de la pantalla, que es donde vive el botón.
+    const vigia = new IntersectionObserver(entradas => {
+      for (const e of entradas) e.isIntersecting ? debajo.add(e.target) : debajo.delete(e.target);
+      flotante.classList.toggle('wa-flotante--fuera', debajo.size > 0);
+    }, { rootMargin: '-82% 0px 0px 0px' });
+    zonas.forEach(z => vigia.observe(z));
+  }
+}
 // Reinicia una animación CSS de un solo golpe (cambio de sabor, de cantidad).
 const golpe = (el, clase) => { if (!el || !conMovimiento) return; el.classList.remove(clase); void el.offsetWidth; el.classList.add(clase); };
 
