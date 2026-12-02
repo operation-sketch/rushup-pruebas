@@ -139,37 +139,49 @@ const canasta = (() => {
 })();
 
 // ---------- Ficha: estado, sabor, cantidad, pedido y canasta ----------
-// Estados: disponible (se pide o va a la canasta) y agotado (se pide aviso). Puede agotarse el producto entero o un solo sabor.
-// Para ver cómo queda sin tocar los datos: ?ver=agotado o ?ver=sabor-agotado al final de la dirección de la ficha.
+// Estados: disponible (se pide o va a la canasta), agotado (se pide aviso de vuelta) y camino (todavía no llegó).
+// El estado puede ser del producto entero o de un solo sabor.
+// Para ver cómo queda un agotado sin tocar los datos: ?ver=agotado o ?ver=sabor-agotado al final de la dirección de la ficha.
 const pedido = document.querySelector('[data-pedido]');
 if (pedido) {
   const raiz = document.querySelector('[data-estado]');
   const { slug, producto, color } = pedido.dataset, precio = Number(pedido.dataset.precio);
   const cantidad = pedido.querySelector('input[name="cantidad"]'), sabores = [...pedido.querySelectorAll('input[name="sabor"]')];
   const fotoPrincipal = document.querySelector('[data-foto-principal]');
-  const tamanoTexto = pedido.querySelector('[data-tamano-texto]'), gramosTexto = document.querySelector('[data-gramos-texto]');
-  const textoBarra = document.querySelector('[data-pedir-texto]');
+  const tamanoTexto = pedido.querySelector('[data-tamano-texto]'), gramosTexto = document.querySelector('[data-gramos-texto]'), porcionesTexto = document.querySelector('[data-porciones-texto]');
+  const textoBarra = document.querySelector('[data-pedir-texto]'), nota = pedido.querySelector('[data-sabor-nota]'), cinta = document.querySelector('[data-cinta]');
   const etiqueta = pedido.querySelector('[data-estado-etiqueta]'), avisoTitulo = pedido.querySelector('[data-aviso-titulo]'), avisoTexto = pedido.querySelector('[data-aviso-texto]');
   let base = raiz.dataset.estado;
   const ver = new URLSearchParams(location.search).get('ver');
   if (ver === 'agotado') base = 'agotado';
   if (ver === 'sabor-agotado' && sabores.length > 1) {
-    const s = sabores[sabores.length - 1];
-    s.dataset.agotado = ''; s.checked = true;
+    const s = sabores.filter(x => !x.dataset.estado).pop() || sabores[sabores.length - 1];
+    s.dataset.estado = 'agotado'; s.checked = true;
     if (!s.nextElementSibling.querySelector('small')) s.nextElementSibling.insertAdjacentHTML('beforeend', '<small>Agotado</small>');
   }
   if (ver === 'agotado' || (ver === 'sabor-agotado' && sabores.length > 1)) document.querySelector('[data-aviso-prueba]').hidden = false;
   const elegir = () => pedido.querySelector('input[name="sabor"]:checked');
-  const cuantos = () => Math.min(12, Math.max(1, parseInt(cantidad.value, 10) || 1));
+  const cuantos = () => cantidad ? Math.min(12, Math.max(1, parseInt(cantidad.value, 10) || 1)) : 1;
+  const TEXTOS = {
+    agotado: { etiqueta: 'Agotado', sabor: 'Sabor agotado', cinta: 'Agotado', boton: 'Avísame cuando vuelva', verbo: 'vuelva', titulo: 'Se agotó.', tituloSabor: 'Este sabor se agotó.', texto: 'Toca el botón y te escribimos por WhatsApp apenas vuelva.', textoSabor: 'Elige otro, o toca el botón y te escribimos por WhatsApp apenas vuelva.' },
+    camino: { etiqueta: 'En camino', sabor: 'Sabor en camino', cinta: 'En camino', boton: 'Avísame cuando llegue', verbo: 'llegue', titulo: 'Todavía no ha llegado.', tituloSabor: 'Este sabor todavía no ha llegado.', texto: 'Toca el botón y te escribimos por WhatsApp apenas esté, con el precio.', textoSabor: 'Elige otro, o toca el botón y te escribimos por WhatsApp apenas esté.' },
+  };
   const actualizar = () => {
     const elegido = elegir(), n = cuantos();
-    cantidad.value = n;
-    const soloSabor = base !== 'agotado' && 'agotado' in elegido.dataset, agotado = base === 'agotado' || soloSabor;
-    raiz.dataset.estado = agotado ? 'agotado' : 'disponible';
-    etiqueta.textContent = soloSabor ? 'Sabor agotado' : agotado ? 'Agotado' : 'Disponible';
-    etiqueta.classList.toggle('etiqueta--agotado', agotado);
-    avisoTitulo.textContent = soloSabor ? 'Este sabor se agotó.' : 'Se agotó.';
-    avisoTexto.textContent = soloSabor ? 'Elige otro, o toca el botón y te escribimos por WhatsApp apenas vuelva.' : 'Toca el botón y te escribimos por WhatsApp apenas vuelva.';
+    if (cantidad) cantidad.value = n;
+    const propio = base === 'disponible' ? (elegido.dataset.estado || '') : '', estado = base !== 'disponible' ? base : (propio || 'disponible'), t = TEXTOS[estado];
+    raiz.dataset.estado = estado;
+    etiqueta.textContent = !t ? 'Disponible' : propio ? t.sabor : t.etiqueta;
+    etiqueta.classList.toggle('etiqueta--agotado', estado === 'agotado');
+    etiqueta.classList.toggle('etiqueta--pronto', estado === 'camino');
+    if (t) {
+      if (cinta) cinta.textContent = t.cinta;
+      avisoTitulo.textContent = propio ? t.tituloSabor : t.titulo;
+      avisoTexto.textContent = propio ? t.textoSabor : t.texto;
+      for (const el of document.querySelectorAll('[data-avisar-texto]')) el.textContent = t.boton;
+      const avisar = wa(`Hola Rush Up, avísenme cuando ${t.verbo} ${producto}${sabores.length > 1 ? ` (${elegido.value})` : ''}.`);
+      for (const boton of document.querySelectorAll('[data-avisar]')) boton.href = avisar;
+    }
     if (fotoPrincipal && elegido.dataset.foto && !fotoPrincipal.src.endsWith(elegido.dataset.foto)) {
       fotoPrincipal.src = elegido.dataset.foto;
       fotoPrincipal.alt = `${producto}, ${elegido.value}`;
@@ -177,11 +189,11 @@ if (pedido) {
     }
     if (tamanoTexto) tamanoTexto.textContent = elegido.dataset.tam;
     if (gramosTexto) gramosTexto.textContent = elegido.dataset.gramos;
-    if (textoBarra) textoBarra.textContent = `Pedir ${n > 1 ? n + ' ' : ''}por WhatsApp, ${dinero(precio * n)}`;
+    if (porcionesTexto && elegido.dataset.porciones) porcionesTexto.textContent = elegido.dataset.porciones;
+    if (nota) { nota.textContent = elegido.dataset.nota || ''; nota.hidden = !elegido.dataset.nota; }
+    if (textoBarra && precio) textoBarra.textContent = `Pedir ${n > 1 ? n + ' ' : ''}por WhatsApp, ${dinero(precio * n)}`;
     const pedir = wa(`Hola Rush Up, quiero pedir: ${producto} (${elegido.dataset.tam}). Sabor: ${elegido.value}. Cantidad: ${n}.`);
-    const avisar = wa(`Hola Rush Up, avísenme cuando vuelva ${producto}${sabores.length > 1 ? `, sabor ${elegido.value}` : ''}.`);
     for (const boton of document.querySelectorAll('[data-pedir]')) boton.href = pedir;
-    for (const boton of document.querySelectorAll('[data-avisar]')) boton.href = avisar;
   };
   pedido.addEventListener('change', actualizar);
   for (const boton of pedido.querySelectorAll('[data-paso]')) {
@@ -194,6 +206,7 @@ if (pedido) {
     canasta.alCambiar(contar); contar(canasta.unidades());
     agregar.addEventListener('click', () => {
       const elegido = elegir();
+      if (raiz.dataset.estado !== 'disponible') return;
       canasta.agregar({ id: `${slug}|${elegido.value}`, slug, nombre: producto, sabor: elegido.value, tam: elegido.dataset.tam, precio, foto: elegido.dataset.foto, color, n: cuantos() });
       golpe(agregar, 'late');
     });
@@ -259,7 +272,7 @@ if (filtros) {
         && (!cat.length || cat.includes(t.dataset.categoria))
         && (!mar.length || mar.includes(t.dataset.marca));
       t.hidden = !ve;
-      if (ve) t.classList.contains('producto--pronto') ? enCamino++ : disponibles++;
+      if (ve) t.matches('.producto--pronto, .producto--camino') ? enCamino++ : disponibles++;
     }
     const hayFiltros = obj.length + cat.length + mar.length > 0;
     resultado.textContent = `${cuenta(disponibles, 'disponible', 'disponibles')} y ${enCamino} en camino`;

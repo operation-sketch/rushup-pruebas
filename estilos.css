@@ -929,11 +929,11 @@ a.vitrina { text-decoration: none; }
 .ficha__estado { margin-block: -0.3rem; }
 .etiqueta--agotado { background: var(--uva); color: var(--sobre-uva); }
 .chip span small { margin-left: 0.45rem; font: 700 0.75rem/1 var(--f-apoyo); text-transform: uppercase; }
-.chip input[data-agotado] + span { border-style: dashed; }
+.chip input[data-estado] + span { border-style: dashed; }
 .ficha__compra, .ficha__pedir, .ficha__avisar { display: grid; gap: 0.9rem; }
 .ficha__avisar { padding: 1rem 1.1rem 1.15rem; border: var(--borde); border-radius: var(--radio); background: var(--lila); }
 .ficha__en-canasta { font-size: 0.9375rem; }
-[data-estado="agotado"] [data-solo="disponible"], [data-estado="disponible"] [data-solo="agotado"] { display: none; }
+[data-estado="disponible"] [data-solo="aviso"], [data-estado="agotado"] [data-solo="disponible"], [data-estado="camino"] [data-solo="disponible"] { display: none; }
 .garantias { gap: 0.75rem; padding: 0.95rem 1rem; border: var(--borde); background: var(--papel); box-shadow: 0 4px 0 var(--uva); }
 .garantias li { grid-template-columns: 2.4rem minmax(0, 1fr); gap: 0.75rem; align-items: center; }
 .garantias li::before { content: none; }
@@ -1034,7 +1034,7 @@ a.vitrina { text-decoration: none; }
 
 /* ---------- Ronda del segundo revisor ---------- */
 /* Agotado se ve en la foto y en el precio, no solo en el botón */
-[data-estado="agotado"] .ficha__importe { background: var(--papel); box-shadow: none; color: var(--tinta-suave); }
+[data-estado="agotado"] .ficha__importe, [data-estado="camino"] .ficha__importe { background: var(--papel); box-shadow: none; color: var(--tinta-suave); }
 /* Los dos botones de compra caben en la primera pantalla de computadora */
 @media (min-width: 62rem) { .ficha { padding-top: 1rem; } }
 /* La cinta no se pega al bloque de arriba */
@@ -1070,3 +1070,22 @@ a.vitrina { text-decoration: none; }
   .canasta-pagina .canasta__pie { position: sticky; top: 5rem; }
   .canasta-pagina .linea { grid-template-columns: 5.5rem minmax(0, 1fr) auto auto; grid-template-areas: "foto texto cantidad quitar"; gap: 1.25rem; }
 }
+
+/* ---------- Productos y sabores en camino, con foto ---------- */
+.producto__aviso { font: 700 0.8125rem/1.3 var(--f-apoyo); color: var(--tinta-suave); }
+.producto--camino .vitrina .pronto__cat { z-index: 1; background: var(--lila); }
+.vitrina--lila .pronto__cat { background: var(--papel); }
+.rejilla--camino { margin-top: 1.25rem; }
+.rejilla--camino + .rejilla--pronto { margin-top: clamp(2rem, 5vw, 3rem); }
+.proximo__cabeza { margin-top: clamp(2.5rem, 6vw, 4rem); }
+.opciones--camino { padding: 0.9rem 1rem 1rem; border: 2px dashed var(--uva); border-radius: var(--radio); }
+.opciones--camino legend { padding-inline: 0.4rem; margin-bottom: 0; }
+.opciones__ayuda { margin-bottom: 0.6rem; font-size: 0.875rem; color: var(--tinta-suave); }
+.opciones__nota { padding: 0.55rem 0.8rem; border: 2px dashed var(--uva); border-radius: var(--radio-chico); background: var(--velo); font-size: 0.875rem; }
+.barra-pedido [data-solo="aviso"] { display: block; }
+[data-estado="disponible"] .barra-pedido [data-solo="aviso"] { display: none; }
+.cifras--dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cifras--dos .cifra:last-child:nth-child(odd) { grid-column: auto; }
+@media (min-width: 48rem) { .cifras--dos { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 44rem; } }
+.cifras__nota { margin: calc(-1 * clamp(0.75rem, 2vw, 1.25rem)) 0 clamp(1.5rem, 4vw, 2.5rem); }
+.cifra b { overflow-wrap: anywhere; }
